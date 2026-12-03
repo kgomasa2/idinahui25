@@ -14,6 +14,8 @@
     <link rel="modulepreload" href="/publishing/peeping3d/vendor/three.module.js">
     <link rel="modulepreload" href="/publishing/peeping3d/vendor/three.core.min.js">
     <link rel="modulepreload" href="/publishing/peeping3d/js/notepad.js?v=2">
+    <link rel="modulepreload" href="/publishing/js/book3d.js?v=1">
+    <link rel="preload" as="image" href="/publishing/logo_publishing.png">
     <link rel="preload" as="image" href="/publishing/mama/cover_zine.png">
 
     <style>
@@ -52,7 +54,7 @@
         }
 
         .product-card {
-            width: 324px;
+            width: clamp(258px, 23vw, 324px);
             height: 453px;
             background-color: #F4F4F4;   /* рівно посередині між фоном #E9E9E9 і білим */
             position: relative;
@@ -60,7 +62,23 @@
             overflow: hidden;
         }
 
+        /* Уся картка лишається посиланням, але тепер це окремий шар під
+           вмістом — інакше кнопка «купити» була б посиланням у посиланні. */
+        .card-link {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+        }
+
+        /* 3D-зін і підписи лежать над шаром-посиланням: перший має ловити
+           перетягування, другий — пропускати кліки далі, крім кнопки. */
+        .img-container,
+        .info-block { z-index: 2; }
+        .info-block { pointer-events: none; }
+        .info-block .buy { pointer-events: auto; }
+
         .img-container {
+            position: relative;
             width: 100%;
             height: 100%;
             display: flex;
@@ -184,6 +202,14 @@
         .price { background: #E7E7E7; }
         .status { background: #F1F0E4; }
 
+        .buy {
+            background: #000;
+            color: #fff;
+            transition: background 0.2s;
+        }
+
+        .buy:hover { background: #FF0000; color: #000; }
+
 
         /* --- ПРАВА ЧАСТИНА --- */
         .right-col {
@@ -199,10 +225,16 @@
             top: 0;
             right: 0;
             display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            max-width: 100vw;
+        }
+
+        .nav-row {
+            display: flex;
             justify-content: flex-end;
             gap: 4px;
-            width: 100%; /* Щоб на мобі займало ширину */
-            max-width: 100%;
         }
 
         .nav-btn {
@@ -233,114 +265,28 @@
             color: #000;
             /* Плоска зліва, гостра справа */
             clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);
-            padding-left: 0; /* Вирівнювання тексту */
-            padding-right: 10px;
+            padding-left: 24px;
+            padding-right: 34px;
         }
 
-        /* --- BOOK ENGINE --- */
+        /* --- КНИЖКА (three.js) --- */
+        /* Ширину задає колонка, а не фіксовані пікселі: на вужчих екранах
+           книжка стискається замість того, щоб налазити на картки. */
         .book-container {
             position: absolute;
-            top: 56px; 
-            right: 20px;
-            width: 375px;
-            height: 278px;
-            perspective: 2000px;
+            top: 72px;
+            left: 24px;
+            right: 24px;
+            max-width: 430px;
+            margin-left: auto;
+            aspect-ratio: 43 / 32;
             cursor: ew-resize;
         }
 
-        .book {
+        .book-canvas {
+            display: block;
             width: 100%;
             height: 100%;
-            position: relative;
-            transform-style: preserve-3d;
-        }
-
-        .page {
-            position: absolute;
-            top: 0;
-            width: 50%;
-            height: 100%;
-            background: #fff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid #e0e0e0;
-            backface-visibility: hidden;
-        }
-
-        .page-content { text-align: center; padding: 20px; pointer-events: none; }
-        .page-logo { width: 60px; margin-bottom: 30px; }
-        .page-text { font-size: 11px; line-height: 1.4; text-transform: uppercase; margin-bottom: 40px; }
-        .page-footer { font-size: 11px; }
-
-        /* СТАТИКА */
-        .page-left {
-            left: 0;
-            border-radius: 4px 0 0 4px;
-            background: linear-gradient(to right, #ccc 0%, #f8f8f8 10%, #fff 100%);
-            z-index: 1;
-        }
-        .page-right {
-            right: 0;
-            border-radius: 0 4px 4px 0;
-            background: #fff; 
-            z-index: 0;
-        }
-
-        /* АНІМОВАНІ СТОРІНКИ */
-        .flipper {
-            position: absolute;
-            right: 0;
-            width: 50%;
-            height: 100%;
-            transform-origin: left center;
-            transform-style: preserve-3d;
-            z-index: 5;
-            animation: infinite-flip 4.5s infinite linear;
-        }
-
-        .f1 { animation-delay: 0s; }
-        .f2 { animation-delay: 1.5s; }
-        .f3 { animation-delay: 3s; }
-
-        /* Керування мишкою (тільки десктоп) */
-        @media (min-width: 769px) {
-            .book-container:hover .flipper {
-                animation-play-state: paused;
-                opacity: 0; 
-                transition: opacity 0.2s;
-            }
-            .book-container:hover .flipper.manual-control {
-                opacity: 1; 
-                animation: none;
-                transform: rotateY(var(--rotate-deg, 0deg));
-            }
-        }
-
-        .flipper-front {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: #fff;
-            border-radius: 0 4px 4px 0;
-            backface-visibility: hidden;
-            background: linear-gradient(to left, #fff 95%, #ddd 100%);
-        }
-
-        .flipper-back {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background: #f0f0f0;
-            border-radius: 4px 0 0 4px;
-            backface-visibility: hidden;
-            transform: rotateY(180deg);
-            display: flex; align-items: center; justify-content: center;
-            background: linear-gradient(to right, #ddd 0%, #f8f8f8 10%, #fff 100%);
-        }
-
-        @keyframes infinite-flip {
-            0% { transform: rotateY(0deg); z-index: 10; }
-            15% { z-index: 10; }
-            50% { transform: rotateY(-90deg); }
-            100% { transform: rotateY(-180deg); z-index: 10; }
         }
 
         /* ФУТЕР З ЛІНКАМИ */
@@ -376,19 +322,22 @@
             }
 
             /* Стрілки на мобілці - на всю ширину */
+            .nav-row { width: 100%; }
             .nav-bar { 
                 position: relative; 
-                justify-content: center; 
+                align-items: stretch;
+                max-width: 100%;
                 margin-top: 0; 
                 margin-bottom: 30px; 
                 width: 100%;
             }
             .nav-btn {
-                flex: 1; /* Рівномірно розтягуємо */
+                flex: 1;
                 min-width: auto;
                 font-size: 20px;
                 padding: 0 5px;
             }
+            .btn-red { padding-left: 18px; padding-right: 26px; }
             /* Трохи зменшуємо кути стрілок для мобі, щоб влізло більше тексту */
             .btn-white { clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 50%); }
             .btn-red { clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%); }
@@ -397,9 +346,10 @@
             .book-container { 
                 position: relative; 
                 top: 0; 
-                right: 0; 
+                left: auto;
+                right: auto; 
+                width: calc(100% - 24px);
                 margin: 0 auto; 
-                transform: scale(0.85); 
                 /* ВИМКНЕННЯ ІНТЕРАКТИВУ */
                 pointer-events: none; 
             }
@@ -471,7 +421,8 @@
 
     <div class="container">
         <div class="left-col">
-            <a href="/publishing/mama/" class="product-card" draggable="false">
+            <div class="product-card">
+                <a href="/publishing/mama/" class="card-link" draggable="false" aria-label="Зін «Мама»"></a>
                 <div class="img-container">
                     <div class="zine3d zine3d--mama" id="zine3d-mama">
                         <img src="./poster-mama.png" alt="Зін Мама" class="zine3d__poster">
@@ -480,15 +431,17 @@
                     </div>
                 </div>
                 <div class="info-block">
-                    <div class="title">ЗІН “МАМА”</div>
+                    <div class="title">ЗІН «МАМА»</div>
                     <div class="author">Христина Новикова</div>
                     <div class="tags">
                         <div class="tag price">666₴</div>
+                        <a href="https://secure.wayforpay.com/button/b6b9d60b66bca" class="tag buy" target="_blank" rel="noopener noreferrer">КУПИТИ</a>
                     </div>
                 </div>
-            </a>
+            </div>
 
-            <a href="/peeping/" class="product-card" draggable="false">
+            <div class="product-card">
+                <a href="/peeping/" class="card-link" draggable="false" aria-label="Зін «PEEPING»"></a>
                 <div class="img-container">
                     <div class="zine3d zine3d--peeping" id="zine3d-peeping">
                         <img src="./poster-peeping.png" alt="Зін PEEPING" class="zine3d__poster">
@@ -497,68 +450,27 @@
                     </div>
                 </div>
                 <div class="info-block">
-                    <div class="title">ЗІН “PEEPING”</div>
+                    <div class="title">ЗІН «PEEPING»</div>
                     <div class="author">Христина Новикова</div>
                     <div class="tags">
                         <div class="tag price">380₴</div>
                         <div class="tag status">NEW</div>
+                        <a href="https://secure.wayforpay.com/button/be8d00dfb56c2" class="tag buy" target="_blank" rel="noopener noreferrer">КУПИТИ</a>
                     </div>
                 </div>
-            </a>
+            </div>
         </div>
 
         <div class="right-col">
             <div class="nav-bar">
-                <a href="https://idinahui.art" class="nav-btn btn-white">НА ГОЛОВНУ</a>
-                <a href="/publishing/mama/" class="nav-btn btn-red">ЗІН “МАМА”</a>
+                <div class="nav-row">
+                    <a href="https://idinahui.art" class="nav-btn btn-white">НА ГОЛОВНУ</a>
+                    <a href="https://www.instagram.com/idinahui.art/" class="nav-btn btn-red" target="_blank" rel="noopener noreferrer">ІНСТАГРАМ</a>
+                </div>
             </div>
 
             <div class="book-container" id="bookArea">
-                <div class="book">
-                    
-                    <div class="page page-left">
-                        <div class="page-content">
-                            <img src="./logo_publishing.png" class="page-logo" alt="Logo">
-                            <div class="page-text">Видавництво артпроєкту<br>“Іді нахуй”</div>
-                            <div class="page-footer">Київ, 2026</div>
-                        </div>
-                    </div>
-                    <div class="page page-right"></div>
-
-                    <div class="flipper f1 manual-control" id="manualFlipper">
-                        <div class="flipper-front"></div>
-                        <div class="flipper-back">
-                            <div class="page-content">
-                                <img src="./logo_publishing.png" class="page-logo" alt="Logo">
-                                <div class="page-text">Видавництво артпроєкту<br>“Іді нахуй”</div>
-                                <div class="page-footer">Київ, 2026</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flipper f2">
-                        <div class="flipper-front"></div>
-                        <div class="flipper-back">
-                            <div class="page-content">
-                                <img src="./logo_publishing.png" class="page-logo" alt="Logo">
-                                <div class="page-text">Видавництво артпроєкту<br>“Іді нахуй”</div>
-                                <div class="page-footer">Київ, 2026</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="flipper f3">
-                        <div class="flipper-front"></div>
-                        <div class="flipper-back">
-                            <div class="page-content">
-                                <img src="./logo_publishing.png" class="page-logo" alt="Logo">
-                                <div class="page-text">Видавництво артпроєкту<br>“Іді нахуй”</div>
-                                <div class="page-footer">Київ, 2026</div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
+                <canvas class="book-canvas"></canvas>
             </div>
         </div>
     </div>
@@ -570,23 +482,21 @@
     </div>
 
     <script>
-        const bookArea = document.getElementById('bookArea');
-        const flipper = document.getElementById('manualFlipper');
-
-        // JS працює тільки якщо ширина екрану більше 768px (Desktop)
-        if (window.innerWidth > 768) {
-            bookArea.addEventListener('mousemove', (e) => {
-                const rect = bookArea.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                
-                let percent = x / rect.width;
-                if (percent < 0) percent = 0;
-                if (percent > 1) percent = 1;
-
-                const deg = -180 + (percent * 180);
-                flipper.style.setProperty('--rotate-deg', `${deg}deg`);
+        /* Картка — не посилання (всередині є кнопка «купити»), тож клік по
+           будь-якому її місці, крім посилань, ведемо на сторінку зіну самі.
+           Після справжнього перетягування 3D-зіну клік гаситься на фазі
+           захоплення нижче, тож сюди він не долітає. */
+        document.querySelectorAll('.product-card').forEach((card) => {
+            const link = card.querySelector('.card-link');
+            if (!link) return;
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('a')) return;
+                link.click();
             });
-        }
+        });
+
+        /* Книжку запускаємо окремим модулем нижче — тут лишається
+           тільки логіка карток. */
     </script>
 
     <script type="module">
@@ -792,6 +702,54 @@
            паралельно з версткою, тож 3D готове майже одночасно зі сторінкою. */
         mount('zine3d-peeping', peeping);
         mount('zine3d-mama', mama);
+    </script>
+
+    <script type="module">
+        /* ── Книжка видавництва ─────────────────────────────────
+           Малюємо, лише поки вона на екрані; на десктопі курсор
+           над нею гортає сторінки вручну. ── */
+        (async () => {
+            const holder = document.getElementById('bookArea');
+            if (!holder) return;
+            const canvas = holder.querySelector('.book-canvas');
+
+            let book;
+            try {
+                const { Book } = await import('/publishing/js/book3d.js?v=1');
+                book = new Book(canvas);
+                window.__book = book;
+                await book.ready;
+            } catch (err) {
+                console.warn('Книжка 3D недоступна:', err);
+                holder.style.display = 'none';
+                return;
+            }
+
+            const fit = () => book.fit(canvas.clientWidth, canvas.clientHeight);
+            fit();
+            new ResizeObserver(fit).observe(canvas);
+
+            if (matchMedia('(hover: hover) and (min-width: 769px)').matches) {
+                holder.addEventListener('pointermove', (e) => {
+                    const r = holder.getBoundingClientRect();
+                    book.setScrub(Math.min(1, Math.max(0, 1 - (e.clientX - r.left) / r.width)));
+                });
+                holder.addEventListener('pointerleave', () => book.setScrub(null));
+            }
+
+            let raf = null, prev = 0;
+            const tick = (t) => {
+                raf = requestAnimationFrame(tick);
+                const dt = Math.min(0.05, (t - prev) / 1000 || 0);
+                prev = t;
+                book.update(dt);
+            };
+            new IntersectionObserver((es) => {
+                const on = es[0].isIntersecting;
+                if (on && raf === null) { prev = performance.now(); raf = requestAnimationFrame(tick); }
+                if (!on && raf !== null) { cancelAnimationFrame(raf); raf = null; }
+            }, { rootMargin: '200px' }).observe(holder);
+        })();
     </script>
 
 </body>

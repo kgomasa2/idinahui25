@@ -54,7 +54,7 @@
         }
 
         .product-card {
-            width: clamp(258px, 23vw, 324px);
+            width: 324px;
             height: 453px;
             background-color: #F4F4F4;   /* рівно посередині між фоном #E9E9E9 і білим */
             position: relative;
@@ -278,7 +278,7 @@
             left: 24px;
             right: 24px;
             max-width: 430px;
-            margin-left: auto;
+            margin-inline: auto;
             aspect-ratio: 43 / 32;
             cursor: ew-resize;
         }
@@ -305,7 +305,9 @@
         }
 
         /* --- МОБІЛЬНА ВЕРСІЯ (FIXES) --- */
-        @media (max-width: 768px) {
+        /* 652px карток + 424px плашок сходяться на 944px — нижче 1120px
+           вони вже майже торкаються, тож переходимо на мобільну композицію */
+        @media (max-width: 1120px) {
             .container { 
                 flex-direction: column; 
                 height: auto; 
@@ -729,7 +731,7 @@
             fit();
             new ResizeObserver(fit).observe(canvas);
 
-            if (matchMedia('(hover: hover) and (min-width: 769px)').matches) {
+            if (matchMedia('(hover: hover) and (min-width: 1121px)').matches) {
                 holder.addEventListener('pointermove', (e) => {
                     const r = holder.getBoundingClientRect();
                     book.setScrub(Math.min(1, Math.max(0, 1 - (e.clientX - r.left) / r.width)));

@@ -232,24 +232,21 @@ export class Book {
         this.onReady();
     }
 
-    /* Вписуємо сцену в полотно будь-якої форми.
-       Аркуш посеред перегортання стоїть ребром до камери й вільним краєм
-       виходить уперед майже на всю свою ширину — тому в кадр закладаємо
-       запас саме на цю, найближчу до камери, точку, інакше кути аркуша
-       зрізає край полотна. */
-    fit(w, h) {
+    /* Вписуємо сцену так, щоб розворот (2W × H) збігся з контейнером
+       шириною boxW, а решта полотна лишилась запасом під аркуш у польоті.
+       Полотно розташоване симетрично навколо контейнера, тож досить
+       задати масштаб — центр сцени і так у центрі полотна. */
+    fit(w, h, boxW) {
         if (!w || !h) return;
         this.renderer.setSize(w, h, false);
         this.camera.aspect = w / h;
 
         const k = 2 * Math.tan((this.camera.fov * Math.PI) / 360);
-        const zNear = W;                       // наскільки аркуш виходить на камеру
-        const byHeight = zNear + (H * 1.06) / k;
-        const byWidth = (W * 2 * 1.08) / (k * this.camera.aspect);
-        const z = Math.max(byHeight, byWidth);
+        const visW = 2 * W * (boxW ? w / boxW : 1.1);   // ширина кадру на площині сторінок
+        const z = visW / (k * this.camera.aspect);
 
         this.camera.position.z = z;
-        this.camera.near = Math.max(0.5, z - zNear - 1);
+        this.camera.near = Math.max(0.5, z - W - 1);    // аркуш виходить на камеру щонайбільше на W
         this.camera.far = z + T + 2;
         this.camera.updateProjectionMatrix();
     }

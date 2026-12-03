@@ -14,7 +14,7 @@
     <link rel="modulepreload" href="/publishing/peeping3d/vendor/three.module.js">
     <link rel="modulepreload" href="/publishing/peeping3d/vendor/three.core.min.js">
     <link rel="modulepreload" href="/publishing/peeping3d/js/notepad.js?v=2">
-    <link rel="modulepreload" href="/publishing/js/book3d.js?v=1">
+    <link rel="modulepreload" href="/publishing/js/book3d.js?v=2">
     <link rel="preload" as="image" href="/publishing/logo_publishing.png">
     <link rel="preload" as="image" href="/publishing/mama/cover_zine.png">
 
@@ -219,7 +219,9 @@
             height: 100vh;
         }
 
-        /* НАВІГАЦІЯ */
+        /* НАВІГАЦІЯ + КНИЖКА — один блок у правому верхньому куті.
+           Його ширину задають плашки, тож на десктопі він від ширини
+           вікна не залежить. */
         .nav-bar {
             position: absolute;
             top: 0;
@@ -270,23 +272,29 @@
         }
 
         /* --- КНИЖКА (three.js) --- */
-        /* Ширину задає колонка, а не фіксовані пікселі: на вужчих екранах
-           книжка стискається замість того, щоб налазити на картки. */
+        /* Розворот стоїть під плашками: шириною по них без гострих кутів
+           стрілок (по 20px), корінцем під стиком двох кнопок.
+           Контейнер — рівно розворот, без полів, тому його легко ставити. */
         .book-container {
-            position: absolute;
-            top: 72px;
-            left: 24px;
-            right: 24px;
-            max-width: 430px;
-            margin-inline: auto;
-            aspect-ratio: 43 / 32;
+            position: relative;
+            align-self: center;
+            width: calc(100% - 40px);
+            margin-top: 24px;              /* + gap блоку 4px = 28px */
+            aspect-ratio: 410 / 285;       /* розворот 2 × 2.05 на 2.85 */
             cursor: ew-resize;
         }
 
+        /* Полотно більше за розворот. Аркуш посеред перегортання стоїть
+           ребром до камери, тож перспектива виносить його за край сторінки
+           вгору й униз (~8% висоти) — без цього запасу його зрізає. */
         .book-canvas {
+            position: absolute;
+            left: -4%;
+            top: -14%;
+            width: 108%;
+            height: 128%;
             display: block;
-            width: 100%;
-            height: 100%;
+            pointer-events: none;
         }
 
         /* ФУТЕР З ЛІНКАМИ */
@@ -318,8 +326,7 @@
             .right-col { 
                 order: 1; 
                 height: auto; 
-                min-height: 420px; 
-                padding-bottom: 20px; 
+                padding-bottom: 36px;          /* місце аркушу, що вилітає вниз */
                 overflow: hidden; /* Щоб стрілки не вилазили */
             }
 
@@ -329,8 +336,7 @@
                 position: relative; 
                 align-items: stretch;
                 max-width: 100%;
-                margin-top: 0; 
-                margin-bottom: 30px; 
+                margin: 0;
                 width: 100%;
             }
             .nav-btn {
@@ -344,14 +350,12 @@
             .btn-white { clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 50%); }
             .btn-red { clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%); }
 
-            /* Книга на мобілці */
+            /* Книга на мобілці: плашки тут на всю ширину, тож книжку
+               не тягнемо за ними, а обмежуємо, щоб на планшеті не роздувало */
             .book-container { 
-                position: relative; 
-                top: 0; 
-                left: auto;
-                right: auto; 
-                width: calc(100% - 24px);
-                margin: 0 auto; 
+                width: calc(100% - 40px);
+                max-width: 480px;
+                margin-top: 28px;
                 /* ВИМКНЕННЯ ІНТЕРАКТИВУ */
                 pointer-events: none; 
             }
@@ -469,10 +473,9 @@
                     <a href="https://idinahui.art" class="nav-btn btn-white">НА ГОЛОВНУ</a>
                     <a href="https://www.instagram.com/idinahui.art/" class="nav-btn btn-red" target="_blank" rel="noopener noreferrer">ІНСТАГРАМ</a>
                 </div>
-            </div>
-
-            <div class="book-container" id="bookArea">
-                <canvas class="book-canvas"></canvas>
+                <div class="book-container" id="bookArea">
+                    <canvas class="book-canvas"></canvas>
+                </div>
             </div>
         </div>
     </div>
@@ -717,7 +720,7 @@
 
             let book;
             try {
-                const { Book } = await import('/publishing/js/book3d.js?v=1');
+                const { Book } = await import('/publishing/js/book3d.js?v=2');
                 book = new Book(canvas);
                 window.__book = book;
                 await book.ready;
@@ -727,7 +730,7 @@
                 return;
             }
 
-            const fit = () => book.fit(canvas.clientWidth, canvas.clientHeight);
+            const fit = () => book.fit(canvas.clientWidth, canvas.clientHeight, holder.clientWidth);
             fit();
             new ResizeObserver(fit).observe(canvas);
 
